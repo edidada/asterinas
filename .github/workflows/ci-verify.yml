@@ -1,0 +1,33 @@
+name: CI Verify (asterinas/asterinas)
+
+on:
+  push:
+    branches: ["ci/gha-verify"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container:
+      image: asterinas/kernel-dev:0.19.0-20261012
+      options: --privileged
+    steps:
+      - name: Free disk space
+        run: rm -rf /usr/lib/google-cloud-sdk/* /usr/local/lib/android/* /usr/share/dotnet/* || true
+      - uses: actions/checkout@v4
+      - name: Install OSDK
+        run: make install_osdk
+      - name: Build kernel
+        run: make kernel
+      - name: Show artifacts
+        run: |
+          find . -maxdepth 4 -name "*.iso" -o -maxdepth 4 -name "aster-kernel*" | head
+          ls -lh target 2>/dev/null | head
